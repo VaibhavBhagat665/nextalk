@@ -66,8 +66,7 @@ Most team chat tools make you pick: fast, private, or smart. NexTalk tries to do
 <td width="50%" valign="top">
 
 ### 💬 Instant Messaging
-Sub-100ms delivery over WebSockets.
-Reactions, typing indicators, and presence built in.
+Real-time delivery over WebSockets with Redis adapter for horizontal scaling. Reactions, typing indicators, and presence built in.
 
 </td>
 <td width="50%" valign="top">
@@ -80,14 +79,14 @@ Smart chat summaries and action items, powered by Llama 3.1 through Groq.
 <tr>
 <td width="50%" valign="top">
 
-### 📹 Video & Voice Calls
-HD video/voice via mediasoup SFU (Selective Forwarding Unit) with screen sharing, mute controls, and TURN fallback for restrictive networks.
+### 📹 Voice & Video Calls (In Development)
+Real-time voice and video calls with screen sharing and mute controls. Currently being migrated to LiveKit for production reliability. See [Roadmap](#-roadmap) for status.
 
 </td>
 <td width="50%" valign="top">
 
 ### 🔐 End-to-End Encryption
-AES-256-GCM for DMs using the browser-native Web Crypto API. No extra crypto libraries.
+AES-256-GCM encryption for direct messages using X25519 key exchange. Server stores only ciphertext. See [docs/SECURITY.md](docs/SECURITY.md) for the honest threat model.
 
 </td>
 </tr>
@@ -135,8 +134,7 @@ React Native (Expo) companion app that shares the same backend as the web app.
 | **AI** | Groq SDK (Llama 3.1) for chat summarization |
 | **Storage** | Cloudinary (images, files, documents) |
 | **State** | Zustand + TanStack React Query |
-| **Calling** | mediasoup SFU (WebRTC) with STUN/TURN support |
-| **Mobile** | Expo SDK 53 + React Native with Expo Router |
+| **Calling** | Live Kit (planned for V2) - migrating from mediasoup | Real-time voice/video | **Mobile** | Expo SDK 53 + React Native with Expo Router |
 
 <br />
 
@@ -290,6 +288,60 @@ nextalk/
 | `npm run build` | Production build |
 | `npm run db:push` | Push the Prisma schema to the database |
 | `npm run db:studio` | Open Prisma Studio |
+
+<br />
+
+## 🗺️ Roadmap
+
+### V2 Development (In Progress)
+
+NexTalk V2 is focused on **production readiness** with measurable reliability, privacy, and team memory features.
+
+**Phase 0: Audit & Baseline** ✅
+- Establish ground truth about current state
+- Create performance baselines
+- Document security model
+- Set up CI/CD pipeline
+
+**Phase 1: Reliable Messaging** (Next)
+- Event sourcing with sequence numbers
+- Idempotent message sends
+- Transactional outbox pattern
+- Deterministic chaos testing (1,000 seeds)
+- Target: Zero message loss, p95 latency <300ms
+
+**Phase 2: UI/UX Overhaul**
+- Keyboard-first navigation (Cmd+K palette)
+- Virtualized message lists
+- Optimistic UI with proper states
+- Lighthouse CI integration
+- Target: LCP <2.0s, bundle <180 KB
+
+**Phase 3: LiveKit Integration**
+- Replace mediasoup with LiveKit
+- Production-ready voice/video calls
+- Token-based call authentication
+- Call state webhooks
+
+**Phase 4: Decision Log (Team Memory)**
+- AI extracts decisions from threads
+- pgvector semantic search
+- Conflict detection (supersedes/contradicts)
+- Eval harness with precision/recall metrics
+
+**Phase 5: Verifiable Privacy**
+- Safety numbers for key verification
+- Key-change detection
+- Consent-gated AI for DMs
+- Privacy receipts
+
+**Phase 6: Production Deploy**
+- Observability (pino, Prometheus, Sentry)
+- Load testing at scale
+- Grafana dashboards
+- Resume-worthy metrics document
+
+See [docs/AUDIT.md](docs/AUDIT.md) for detailed findings and [docs/BASELINE.md](docs/BASELINE.md) for performance baselines.
 
 <br />
 

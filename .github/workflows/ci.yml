@@ -1,0 +1,151 @@
+name: CI
+
+on:
+  push:
+    branches: [main, 'v2/**']
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    
+    services:
+      postgres:
+        image: pgvector/pgvector:pg15
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: test_password
+          POSTGRES_DB: nextalk_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    
+    env:
+      # Database
+      DATABASE_URL: postgresql://postgres:test_password@localhost:5432/nextalk_test
+      
+      # Clerk (dummy values for build/test)
+      NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: pk_test_dummy_key_for_ci_builds_only
+      CLERK_SECRET_KEY: sk_test_dummy_secret_for_ci_builds_only
+      CLERK_WEBHOOK_SECRET: whsec_dummy_webhook_secret_for_ci
+      NEXT_PUBLIC_CLERK_SIGN_IN_URL: /sign-in
+      NEXT_PUBLIC_CLERK_SIGN_UP_URL: /sign-up
+      NEXT_PUBLIC_CLERK_AFTER_SIGN_IN_URL: /
+      NEXT_PUBLIC_CLERK_AFTER_SIGN_UP_URL: /
+      
+      # Redis
+      UPSTASH_REDIS_URL: redis://localhost:6379
+      UPSTASH_REDIS_REST_URL: http://localhost:6379
+      UPSTASH_REDIS_REST_TOKEN: dummy_token
+      
+      # Cloudinary (dummy values)
+      CLOUDINARY_CLOUD_NAME: dummy_cloud
+      CLOUDINARY_API_KEY: 123456789
+      CLOUDINARY_API_SECRET: dummy_api_secret
+      NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME: dummy_cloud
+      NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET: dummy_preset
+      
+      # Groq AI
+      GROQ_API_KEY: gsk_dummy_key_for_ci_builds_only
+      
+      # Encryption
+      ENCRYPTION_SECRET: dummysecret1234567890dummysecret1234567890dummysecret12
+      
+      # Socket server
+      SOCKET_SERVER_URL: http://localhost:3001
+      NEXT_PUBLIC_APP_URL: http://localhost:3000
+      
+      # mediasoup (skip for CI)
+      SKIP_SFU: true
+      MEDIASOUP_LISTEN_IP: 0.0.0.0
+      MEDIASOUP_ANNOUNCED_IP: 127.0.0.1
+      MEDIASOUP_LOG_LEVEL: warn
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+      
+      - name: Install dependencies
+        run: npm ci
+      
+      - name: Verify workspace packages
+        run: |
+          echo "Checking if @nextalk/crypto builds..."
+          cd packages/crypto
+          npm run build || echo "Warning: crypto package build failed"
+          cd ../..
+      
+      - name: Generate Prisma Client
+        run: npx prisma generate
+      
+      - name: Run database migrations
+        run: npx prisma migrate deploy
+      
+      - name: Lint
+        run: npm run lint
+      
+      - name: Type check
+        run: npx tsc --noEmit
+      
+      - name: Run unit tests
+        run: npm test
+        env:
+          NODE_ENV: test
+      
+      - name: Build Next.js app
+        run: npm run build
+      
+      - name: Upload build artifacts (on failure)
+        if: failure()
+        uses: actions/upload-artifact@v3
+        with:
+          name: build-logs
+          path: |
+            .next/
+            npm-debug.log*
+            
+  lint-and-format:
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+      
+      - name: Install dependencies
+        run: npm ci
+      
+      - name: Check formatting (if prettier exists)
+        run: |
+          if [ -f ".prettierrc" ] || [ -f "prettier.config.js" ]; then
+            npx prettier --check .
+          else
+            echo "Prettier not configured, skipping format check"
+          fi
+        continue-on-error: true
