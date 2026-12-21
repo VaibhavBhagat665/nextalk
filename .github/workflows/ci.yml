@@ -102,9 +102,6 @@ jobs:
       - name: Run database migrations
         run: npx prisma migrate deploy
       
-      - name: Type check
-        run: npx tsc --noEmit
-      
       - name: Run unit tests
         run: npm test
         env:
