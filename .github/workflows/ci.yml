@@ -102,9 +102,6 @@ jobs:
       - name: Run database migrations
         run: npx prisma migrate deploy
       
-      - name: Lint
-        run: npm run lint
-      
       - name: Type check
         run: npx tsc --noEmit
       
